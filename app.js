@@ -72,6 +72,9 @@ const H=[['rot','Rot und Gold','#a31621','#f2bd4b'],['gruen','Grün und Silber',
 $('houses').innerHTML=H.map(([k,l,a,b])=>`<button data-h="${k}" aria-label="${l}" title="${l}"><i style="background:linear-gradient(135deg,${a} 50%,${b} 50%)"></i></button>`).join('');
 const house=()=>{document.documentElement.dataset.house=st.house;$('hero').src='hero-'+st.house+'.svg';document.querySelectorAll('[data-h]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.h===st.house))};
 $('houses').onclick=e=>{const b=e.target.closest('[data-h]');if(b){st.house=b.dataset.h;save();house()}};
+// iPhone/iPad: Anleitung zeigen, solange die Seite nicht als App läuft (iOS erlaubt keinen Installationsknopf).
+const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+$('ios').hidden=!iOS||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let sure=0;
 $('reset').onclick=()=>{const b=$('reset');if(!sure){sure=1;b.textContent='Wirklich alles löschen?';setTimeout(()=>{sure=0;b.textContent='Fortschritt löschen'},4000);return}sure=0;b.textContent='Fortschritt löschen';st.known={};save();mode()};
 house();mode();

@@ -8,7 +8,11 @@
 <meta name="theme-color" content="#2a0a12">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HP Englisch">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700&family=Figtree:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
@@ -21,6 +25,7 @@
 <section id="card" aria-live="polite"></section>
 <section id="list" hidden><p id="count"></p><div class="meter"><i id="bar"></i></div><input id="q" type="search" placeholder="Wort suchen, Deutsch oder Englisch" aria-label="Wort suchen"><div id="items"></div></section>
 <div id="houses" role="group" aria-label="Farben"></div>
+<details id="ios" hidden><summary>Als App aufs iPhone</summary><ol><li>In Safari unten auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben). Falls du es nicht siehst, zuerst auf <b>•••</b>.</li><li><b>Zum Home-Bildschirm</b> wählen.</li><li><b>Hinzufügen</b> tippen.</li></ol><p>Am besten gleich am Anfang: Die App startet mit eigenem Fortschritt.</p></details>
 <footer id="foot"><button id="reset">Fortschritt löschen</button></footer>
 </main>
 <script src="folge1.js"></script>

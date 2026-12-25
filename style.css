@@ -49,5 +49,7 @@ details{position:relative}
 #houses button{width:44px;padding:0;border:0;background:none;display:grid;place-items:center}
 #houses i{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line)}
 #houses [aria-pressed=true] i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+#ios{text-align:center;color:var(--soft);font-size:15px}
+#ios ol,#ios p{max-width:26em;margin:0 auto 12px;text-align:left}#ios ol{padding-left:1.4em}#ios li{margin-bottom:6px}#ios b{color:var(--ink)}
 footer{padding-block:8px 40px;font-size:14px;color:var(--soft)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
