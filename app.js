@@ -6,8 +6,10 @@ const $=i=>document.getElementById(i),card=$('card'),KEY='hp-englisch';
 const bare=s=>s.replace(/ \(.*\)/,'');
 
 // Fortschritt liegt nur im Browser dieses Geräts.
-let st={known:{},mode:'cards',eps:[1],rev:false,house:'rot'};
+// known: Stufe b und Tag der nächsten Wiederholung. stats: wie oft richtig (r) und falsch (w).
+let st={known:{},stats:null,mode:'cards',eps:[1],rev:false,house:'rot'};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+if(!st.stats){st.stats={};for(const k in st.known)st.stats[k]={r:st.known[k].b+1,w:0}} // alter Stand: Stufe b heißt mindestens b+1-mal richtig
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
 
@@ -21,11 +23,11 @@ const pool=()=>W.filter(w=>st.eps.includes(w.ep));
 const GAPS=[1,3,7,21],ROUND=10;
 const today=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)};
 const learn=en=>{const k=st.known[en],t=today();if(!k)st.known[en]={b:0,due:t+GAPS[0]};else if(k.due<=t){const b=Math.min(k.b+1,GAPS.length-1);st.known[en]={b,due:t+GAPS[b]}}};
-const todo=()=>{const p=pool(),t=today();return[...shuf(p.filter(w=>st.known[w.en]&&st.known[w.en].due<=t)),...shuf(p.filter(w=>!st.known[w.en]))]};
+const todo=()=>{const p=pool(),t=today();return[...shuf(p.filter(w=>st.known[w.en]&&st.known[w.en].due<=t)),...shuf(p.filter(w=>!st.known[w.en]&&st.stats[w.en])),...shuf(p.filter(w=>!st.known[w.en]&&!st.stats[w.en]))]};
 let queue=[],cur=null;
 function start(all){queue=(all?shuf(pool()):todo()).slice(0,ROUND);next()}
 function next(){cur=queue[0]||null;draw()}
-function result(ok){const w=queue.shift();if(ok)learn(w.en);else{delete st.known[w.en];queue.splice(Math.min(3,queue.length),0,w)}save()}
+function result(ok){const w=queue.shift(),s=st.stats[w.en]??={r:0,w:0};s[ok?'r':'w']++;if(ok)learn(w.en);else{delete st.known[w.en];queue.splice(Math.min(3,queue.length),0,w)}save()}
 
 const ex=w=>`<p class="ex">${w.ex}<span>${w.exd}</span></p>`;
 function draw(){
@@ -50,10 +52,20 @@ function write(){const me=cur;
  $('hint').onclick=()=>{$('tip').textContent=bare(me.en).split(' ').map(x=>x==='to'?x:x[0]+' _'.repeat(x.length-1)).join('   ')};
  $('f').onsubmit=e=>{e.preventDefault();if($('typed').disabled)return;const v=$('typed').value;if(!v.trim())return;const ok=norm(v)===norm(me.en);$('typed').disabled=true;$('f').querySelector('.row').hidden=true;$('tip').textContent='';result(ok);after(ok,ok?'Richtig!':'Richtig wäre: '+me.en,me)}}
 
-function progress(){const p=pool(),n=p.filter(w=>st.known[w.en]).length;$('count').textContent=`${n} von ${p.length} Wörtern sitzen.`;$('bar').style.width=100*n/p.length+'%'}
+// Lernstand
+const GROUPS=[['hard','Schwierig','Schon mindestens zweimal falsch und noch ganz am Anfang.'],['start','Am Anfang','Einmal gekonnt oder gerade erst falsch. Wiederholung nach 1 Tag.'],['way','Auf dem Weg','Mehrmals gekonnt. Wiederholung nach 3 oder 7 Tagen.'],['safe','Sicher','Alle Stufen geschafft. Wiederholung nur noch alle 21 Tage.'],['new','Neu','Noch nicht geübt.']];
+let filter='all';
+const group=w=>{const k=st.known[w.en],s=st.stats[w.en];if(!k&&!s)return'new';if(k&&k.b>=3)return'safe';if(k&&k.b>0)return'way';return s&&s.w>1?'hard':'start'};
+const when=w=>{const k=st.known[w.en];if(!k)return'kommt bald wieder dran';const d=k.due-today();return d<=0?'heute dran':d===1?'morgen wieder':`in ${d} Tagen wieder`};
+function stand(w){const k=st.known[w.en],s=st.stats[w.en]||{r:0,w:0};if(!k&&!st.stats[w.en])return'<span>noch nicht geübt</span>';
+ return`<span class="steps" role="img" aria-label="Stufe ${k?k.b+1:0} von 4">${GAPS.map((_,i)=>`<i${k&&i<=k.b?' class="on"':''}></i>`).join('')}</span><span>${s.r}× richtig</span><span${s.w>1?' class="bad"':''}>${s.w}× falsch</span><span>${when(w)}</span>`}
+function progress(){const p=pool(),n={};p.forEach(w=>{const g=group(w);n[g]=(n[g]||0)+1});
+ $('bar').innerHTML=['safe','way','start','hard','new'].map(g=>`<i class="g-${g}" style="width:${100*(n[g]||0)/p.length}%"></i>`).join('');
+ $('groups').innerHTML=`<button data-g="all" aria-pressed="${filter==='all'}">Alle ${p.length}</button>`+GROUPS.map(([g,l])=>`<button data-g="${g}" class="g-${g}" aria-pressed="${filter===g}"><i></i>${l} ${n[g]||0}</button>`).join('');
+ $('hint2').textContent=(GROUPS.find(g=>g[0]===filter)||[,,'Die vier Striche zeigen die Stufen: 1, 3, 7 und 21 Tage bis zur Wiederholung.'])[2]}
 const sortKey=w=>w.en.replace(/^(to|the) /,'');
-function list(){progress();const q=$('q').value.toLowerCase().trim(),p=pool().filter(w=>(w.en+' '+w.de).toLowerCase().includes(q));
- $('items').innerHTML=p.sort((a,b)=>sortKey(a).localeCompare(sortKey(b))).map(w=>`<div class="item"><div><b>${w.en}</b><br>${w.de}</div><div class="acts"><button data-k="${w.en}" aria-pressed="${!!st.known[w.en]}">${st.known[w.en]?'✓ ':''}Kann ich</button>${sayBtn(w.en)}</div>${ex(w)}</div>`).join('')||'<p>Kein Wort gefunden.</p>'}
+function list(){progress();const q=$('q').value.toLowerCase().trim(),p=pool().filter(w=>(filter==='all'||group(w)===filter)&&(w.en+' '+w.de).toLowerCase().includes(q));
+ $('items').innerHTML=p.sort((a,b)=>(filter==='hard'?st.stats[b.en].w-st.stats[a.en].w:0)||sortKey(a).localeCompare(sortKey(b))).map(w=>`<div class="item"><div><b>${w.en}</b><br>${w.de}</div><div class="acts"><button data-k="${w.en}" aria-pressed="${!!st.known[w.en]}">${st.known[w.en]?'✓ ':''}Kann ich</button>${sayBtn(w.en)}</div><div class="stand">${stand(w)}</div>${ex(w)}</div>`).join('')||'<p>Hier ist gerade kein Wort.</p>'}
 function mode(){const l=st.mode==='list';
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
  $('eplabel').textContent=st.eps.length>1&&st.eps.length===EPS.length?'Alle Folgen':'Folge '+[...st.eps].sort((a,b)=>a-b).join(', ');
@@ -63,7 +75,8 @@ function mode(){const l=st.mode==='list';
 $('dir').onclick=()=>{st.rev=!st.rev;save();mode()};
 $('tabs').onclick=e=>{const m=e.target.dataset.m;if(m){st.mode=m;save();mode()}};
 $('q').oninput=list;
-$('items').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(st.known[k])delete st.known[k];else learn(k);save();progress();b.setAttribute('aria-pressed',!!st.known[k]);b.textContent=(st.known[k]?'✓ ':'')+'Kann ich'};
+$('groups').onclick=e=>{const b=e.target.closest('[data-g]');if(b){filter=b.dataset.g;list()}};
+$('items').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(st.known[k])delete st.known[k];else learn(k);save();progress();b.setAttribute('aria-pressed',!!st.known[k]);b.textContent=(st.known[k]?'✓ ':'')+'Kann ich';b.closest('.item').querySelector('.stand').innerHTML=stand(W.find(w=>w.en===k))};
 $('eps').innerHTML=EPS.map(n=>`<label><input type="checkbox" id="ep${n}"${st.eps.includes(n)?' checked':''}>Folge ${n}</label>`).join('');
 $('eps').onchange=e=>{const on=EPS.filter(n=>$('ep'+n).checked);if(!on.length){e.target.checked=true;return}st.eps=on;save();mode()};
 document.addEventListener('click',e=>{if(!$('epick').contains(e.target))$('epick').open=false;const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});
@@ -76,5 +89,5 @@ $('houses').onclick=e=>{const b=e.target.closest('[data-h]');if(b){st.house=b.da
 const iOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 $('ios').hidden=!iOS||navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
 let sure=0;
-$('reset').onclick=()=>{const b=$('reset');if(!sure){sure=1;b.textContent='Wirklich alles löschen?';setTimeout(()=>{sure=0;b.textContent='Fortschritt löschen'},4000);return}sure=0;b.textContent='Fortschritt löschen';st.known={};save();mode()};
+$('reset').onclick=()=>{const b=$('reset');if(!sure){sure=1;b.textContent='Wirklich alles löschen?';setTimeout(()=>{sure=0;b.textContent='Fortschritt löschen'},4000);return}sure=0;b.textContent='Fortschritt löschen';st.known={};st.stats={};save();mode()};
 house();mode();
