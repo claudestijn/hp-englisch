@@ -50,7 +50,7 @@ const norm=s=>bare(s).toLowerCase().trim().replace(/[.!?]/g,'').replace(/\s+/g,'
 function write(){const me=cur;
  card.innerHTML=`<div class="word">${me.de}</div><form id="f"><input id="typed" style="width:100%" placeholder="Auf Englisch" aria-label="Englisches Wort" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"><div class="row" style="margin-top:10px"><button type="button" id="hint">Tipp</button><button class="main">Prüfen</button></div></form><p class="ex" id="tip"></p><div id="after"></div>`;
  $('hint').onclick=()=>{$('tip').textContent=bare(me.en).split(' ').map(x=>x==='to'?x:x[0]+' _'.repeat(x.length-1)).join('   ')};
- $('f').onsubmit=e=>{e.preventDefault();if($('typed').disabled)return;const v=$('typed').value;if(!v.trim())return;const ok=norm(v)===norm(me.en);$('typed').disabled=true;$('f').querySelector('.row').hidden=true;$('tip').textContent='';result(ok);after(ok,ok?'Richtig!':'Richtig wäre: '+me.en,me)}}
+ $('f').onsubmit=e=>{e.preventDefault();if($('typed').disabled)return;const v=$('typed').value;const ok=norm(v)===norm(me.en);$('typed').disabled=true;$('f').querySelector('.row').hidden=true;$('tip').textContent='';result(ok);after(ok,ok?'Richtig!':'Richtig wäre: '+me.en,me)}}
 
 // Lernstand
 const GROUPS=[['hard','Schwierig','Schon mindestens zweimal falsch und noch ganz am Anfang.'],['start','Am Anfang','Einmal gekonnt oder gerade erst falsch. Wiederholung nach 1 Tag.'],['way','Auf dem Weg','Mehrmals gekonnt. Wiederholung nach 3 oder 7 Tagen.'],['safe','Sicher','Alle Stufen geschafft. Wiederholung nur noch alle 21 Tage.'],['new','Neu','Noch nicht geübt.']];
