@@ -1,5 +1,7 @@
 // Neue Folge: folgeN.js anlegen, in index.html laden und hier eintragen.
-const EPISODES={1:FOLGE1,2:FOLGE2};
+const OWN=99; // eigene Wörter
+const EPISODES={1:FOLGE1,2:FOLGE2,...(EIGENE.length?{[OWN]:EIGENE}:{})};
+const epName=n=>n===OWN?'Eigene':'Folge '+n;
 const W=Object.entries(EPISODES).flatMap(([ep,ws])=>ws.map(([en,de,ex,exd])=>({en,de,ex,exd,ep:+ep})));
 const EPS=Object.keys(EPISODES).map(Number);
 const $=i=>document.getElementById(i),card=$('card'),KEY='hp-englisch';
@@ -7,9 +9,10 @@ const bare=s=>s.replace(/ \(.*\)/,'');
 
 // Fortschritt liegt nur im Browser dieses Geräts.
 // known: Stufe b und Tag der nächsten Wiederholung. stats: wie oft richtig (r) und falsch (w).
-let st={known:{},stats:null,mode:'cards',eps:[1],rev:false,house:'rot'};
+let st={known:{},stats:null,mode:'quiz',mine:[],lang:'en',eps:[1],rev:false,house:'rot'};
 try{Object.assign(st,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 if(!st.stats){st.stats={};for(const k in st.known)st.stats[k]={r:st.known[k].b+1,w:0}} // alter Stand: Stufe b heißt mindestens b+1-mal richtig
+if(!['quiz','write','list','own'].includes(st.mode))st.mode='quiz';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
 
@@ -32,15 +35,10 @@ function result(ok){const w=queue.shift(),s=st.stats[w.en]??={r:0,w:0};s[ok?'r':
 const ex=w=>`<p class="ex">${w.ex}<span>${w.exd}</span></p>`;
 function draw(){
  if(!cur){const more=todo().length>0;card.innerHTML=`<div class="word">${more?'Runde geschafft!':'Für heute geschafft!'}</div><p class="ex">${more?'Weiter mit den nächsten Wörtern?':'Die Wörter kommen in den nächsten Tagen zur Wiederholung zurück.'}</p><div class="row"><button class="main" id="again">${more?'Nächste Runde':'Trotzdem üben'}</button></div>`;$('again').onclick=()=>start(!more);return}
- ({cards,quiz,write}[st.mode]||cards)()}
-function cards(){
- const f=st.rev?cur.de:cur.en;
- card.innerHTML=`<div class="word">${f}</div><p class="ex">${st.rev?cur.exd:cur.ex}</p><div class="row">${st.rev?'':sayBtn(cur.en)}<button class="main" id="show">Umdrehen</button></div>`;
- $('show').onclick=()=>{card.innerHTML=`<div class="word">${f}</div><div class="ans">${st.rev?cur.en:cur.de}</div>${ex(cur)}<div class="row">${sayBtn(cur.en)}${sayBtn(cur.ex,'Satz anhören')}</div><div class="row" style="margin-top:0"><button id="no">Nochmal</button><button class="main" id="yes">Kann ich</button></div>`;
- $('no').onclick=()=>{result(false);next()};$('yes').onclick=()=>{result(true);next()}}}
+ ({quiz,write}[st.mode]||quiz)()}
 function quiz(){
  const a=st.rev?'en':'de',f=st.rev?'de':'en',verb=w=>w.en.startsWith('to '),me=cur;
- const o=shuf([me,...shuf(pool().filter(w=>w!==me&&verb(w)===verb(me))).slice(0,3)]);
+ const o=shuf([me,...[...new Set([...shuf(pool()),...shuf(W)])].filter(w=>w!==me&&verb(w)===verb(me)).slice(0,3)]);
  card.innerHTML=`<div class="word">${me[f]}</div><div class="opts">${o.map((w,i)=>`<button data-i="${i}">${w[a]}</button>`).join('')}</div><div id="after"></div>`;
  card.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{
   const ok=o[b.dataset.i]===me;card.querySelectorAll('.opts button').forEach(x=>{x.disabled=true;if(o[x.dataset.i]===me)x.className='good'});if(!ok)b.className='bad';
@@ -66,18 +64,39 @@ function progress(){const p=pool(),n={};p.forEach(w=>{const g=group(w);n[g]=(n[g
 const sortKey=w=>w.en.replace(/^(to|the) /,'');
 function list(){progress();const q=$('q').value.toLowerCase().trim(),p=pool().filter(w=>(filter==='all'||group(w)===filter)&&(w.en+' '+w.de).toLowerCase().includes(q));
  $('items').innerHTML=p.sort((a,b)=>(filter==='hard'?st.stats[b.en].w-st.stats[a.en].w:0)||sortKey(a).localeCompare(sortKey(b))).map(w=>`<div class="item"><div><b>${w.en}</b><br>${w.de}</div><div class="acts"><button data-k="${w.en}" aria-pressed="${!!st.known[w.en]}">${st.known[w.en]?'✓ ':''}Kann ich</button>${sayBtn(w.en)}</div><div class="stand">${stand(w)}</div>${ex(w)}</div>`).join('')||'<p>Hier ist gerade kein Wort.</p>'}
-function mode(){const l=st.mode==='list';
+// Eigene Wörter: warten in st.mine, bis sie mit Übersetzung und Satz in eigene.js stehen.
+const plain=s=>norm(s).replace(/^(der|die|das|ein|eine) /,'');
+const find=t=>W.find(w=>plain(w.en)===plain(t)||w.de.split(' / ').some(d=>plain(d)===plain(t)));
+{const done=new Set(EIGENE.map(r=>plain(r[4]||r[0]))),rest=st.mine.filter(m=>!done.has(plain(m.t))&&!find(m.t));
+ if(rest.length<st.mine.length){st.mine=rest;if(!st.eps.includes(OWN))st.eps.push(OWN);save()}}
+st.eps=st.eps.filter(n=>EPS.includes(n));if(!st.eps.length)st.eps=[1];
+const LANG={en:'Englisch',de:'Deutsch'};
+function own(){const box=$('waiting');box.textContent='';$('lang-'+st.lang).checked=true;
+ const el=(tag,text,to=box)=>{const e=document.createElement(tag);e.textContent=text;to.append(e);return e};
+ if(st.mine.length){el('h2','Wartet auf Übersetzung');
+  [...st.mine].reverse().forEach(m=>{const r=el('div','');r.className='wait';const t=el('div',m.t+' ',r);el('span',LANG[m.l],t);const b=el('button','Löschen',r);b.setAttribute('aria-label',m.t+' löschen');b.onclick=()=>{st.mine=st.mine.filter(x=>x!==m);save();$('addmsg').textContent='';own()}});
+  const s=el('button',navigator.share?'Wörter verschicken':'Wörter kopieren');s.id='send';s.onclick=async()=>{const text='Neue Wörter für HP Englisch:\n'+st.mine.map(m=>`${m.t} (${LANG[m.l]})`).join('\n');try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);tell('Kopiert.',true)}}catch(e){if(e.name!=='AbortError')tell('Das hat nicht geklappt.',false)}}}
+ const mine=W.filter(w=>w.ep===OWN);if(mine.length){el('h2','Fertig zum Üben');mine.forEach(w=>{const r=el('div','');r.className='wait';const t=el('div',w.en+' ',r);el('span',w.de,t)})}
+ if(!st.mine.length&&!mine.length)el('p','Schreib ein Wort auf, das du lernen willst. Übersetzung und Beispielsatz kommen später dazu.')}
+const tell=(t,ok)=>{$('addmsg').textContent=t;$('addmsg').className='msg '+(ok?'good':'bad')};
+$('addform').onsubmit=e=>{e.preventDefault();const f=$('newword'),t=f.value.trim().replace(/\s+/g,' ');if(!t)return;
+ const w=find(t);if(w)return tell(`Gibt es schon: ${w.en} – ${w.de} (${epName(w.ep)})`,false);
+ if(st.mine.some(m=>plain(m.t)===plain(t)))return tell('Steht schon auf deiner Liste.',false);
+ st.mine.push({t,l:st.lang});save();f.value='';tell(`„${t}“ ist notiert.`,true);own();f.focus()};
+$('addform').onchange=e=>{if(e.target.name==='lang'){st.lang=e.target.value;save()}};
+
+function mode(){const l=st.mode==='list',o=st.mode==='own';
  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===st.mode));
- $('eplabel').textContent=st.eps.length>1&&st.eps.length===EPS.length?'Alle Folgen':'Folge '+[...st.eps].sort((a,b)=>a-b).join(', ');
- card.hidden=l;$('foot').hidden=!l;$('list').hidden=!l;$('dir').hidden=l||st.mode==='write';$('dir').textContent=st.rev?'DE → EN':'EN → DE';
- l?list():start()}
+ $('eplabel').textContent=st.eps.length>1&&st.eps.length===EPS.length?'Alle Wörter':(f=>[f.length?'Folge '+f.join(', '):'',st.eps.includes(OWN)?'Eigene':''].filter(Boolean).join(' + '))(st.eps.filter(n=>n!==OWN).sort((a,b)=>a-b));
+ card.hidden=l||o;$('own').hidden=!o;$('pick').hidden=o;$('foot').hidden=!l;$('list').hidden=!l;$('dir').hidden=st.mode!=='quiz';$('dir').textContent=st.rev?'DE → EN':'EN → DE';
+ l?list():o?own():start()}
 
 $('dir').onclick=()=>{st.rev=!st.rev;save();mode()};
 $('tabs').onclick=e=>{const m=e.target.dataset.m;if(m){st.mode=m;save();mode()}};
 $('q').oninput=list;
 $('groups').onclick=e=>{const b=e.target.closest('[data-g]');if(b){filter=b.dataset.g;list()}};
 $('items').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;if(st.known[k])delete st.known[k];else learn(k);save();progress();b.setAttribute('aria-pressed',!!st.known[k]);b.textContent=(st.known[k]?'✓ ':'')+'Kann ich';b.closest('.item').querySelector('.stand').innerHTML=stand(W.find(w=>w.en===k))};
-$('eps').innerHTML=EPS.map(n=>`<label><input type="checkbox" id="ep${n}"${st.eps.includes(n)?' checked':''}>Folge ${n}</label>`).join('');
+$('eps').innerHTML=EPS.map(n=>`<label><input type="checkbox" id="ep${n}"${st.eps.includes(n)?' checked':''}>${epName(n)}</label>`).join('');
 $('eps').onchange=e=>{const on=EPS.filter(n=>$('ep'+n).checked);if(!on.length){e.target.checked=true;return}st.eps=on;save();mode()};
 document.addEventListener('click',e=>{if(!$('epick').contains(e.target))$('epick').open=false;const b=e.target.closest('[data-say]');if(b)say(b.dataset.say)});
 

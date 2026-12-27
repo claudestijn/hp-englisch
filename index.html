@@ -14,22 +14,29 @@
 <meta name="apple-mobile-web-app-title" content="HP Englisch">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@500;700&family=Figtree:wght@400;600&display=swap">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header><img id="hero" src="hero-rot.svg" alt=""><div class="wrap"><h1>HP Englisch</h1></div></header>
 <script>{let h;try{h=JSON.parse(localStorage.getItem('hp-englisch')).house}catch(e){}if(['gruen','blau','gelb'].includes(h)){document.documentElement.dataset.house=h;document.getElementById('hero').src='hero-'+h+'.svg'}}</script>
 <main class="wrap">
-<nav id="tabs"><button data-m="cards">Karten</button><button data-m="quiz">Quiz</button><button data-m="write">Schreiben</button><button data-m="list">Liste</button></nav>
-<div class="pick"><details id="epick"><summary id="eplabel">Folge 1</summary><div id="eps"></div></details><button id="dir"></button></div>
+<nav id="tabs"><button data-m="quiz">Quiz</button><button data-m="write">Schreiben</button><button data-m="list">Liste</button><button data-m="own">Eigene</button></nav>
+<div class="pick" id="pick"><details id="epick"><summary id="eplabel">Folge 1</summary><div id="eps"></div></details><button id="dir"></button></div>
 <section id="card" aria-live="polite"></section>
 <section id="list" hidden><div class="meter" id="bar"></div><div id="groups" role="group" aria-label="Lernstand"></div><p id="hint2"></p><input id="q" type="search" placeholder="Wort suchen, Deutsch oder Englisch" aria-label="Wort suchen"><div id="items"></div></section>
+<section id="own" hidden>
+<form id="addform"><div class="lang" role="radiogroup" aria-label="Sprache"><label><input type="radio" name="lang" id="lang-en" value="en">Englisch</label><label><input type="radio" name="lang" id="lang-de" value="de">Deutsch</label></div>
+<input id="newword" placeholder="Neues Wort" aria-label="Neues Wort" autocomplete="off" autocapitalize="none" autocorrect="off" maxlength="60"><button class="main">Hinzufügen</button></form>
+<p id="addmsg" class="msg" aria-live="polite"></p>
+<div id="waiting"></div>
+</section>
 <div id="houses" role="group" aria-label="Farben"></div>
 <details id="ios" hidden><summary>Als App aufs iPhone</summary><ol><li>In Safari unten auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben). Falls du es nicht siehst, zuerst auf <b>•••</b>.</li><li><b>Zum Home-Bildschirm</b> wählen.</li><li><b>Hinzufügen</b> tippen.</li></ol><p>Am besten gleich am Anfang: Die App startet mit eigenem Fortschritt.</p></details>
 <footer id="foot"><button id="reset">Fortschritt löschen</button></footer>
 </main>
 <script src="folge1.js"></script>
 <script src="folge2.js"></script>
-<script src="app.js?v=4"></script>
+<script src="eigene.js?v=1"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

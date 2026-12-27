@@ -54,6 +54,13 @@ details{position:relative}
 .acts{display:flex;flex-direction:column;gap:8px}
 [data-k]{color:var(--soft)}[data-k][aria-pressed=true]{color:var(--ok);border-color:var(--ok);font-weight:600}
 
+#own{padding-top:18px}
+#addform{display:grid;gap:10px}
+.lang{display:flex;gap:20px}.lang label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.lang input{min-height:0;width:20px;height:20px;margin:0;accent-color:var(--act)}
+#addmsg{margin-top:12px;min-height:1.5em}
+#waiting h2{font:700 22px/1.2 Gabarito,Figtree,sans-serif;margin:18px 0 4px}#waiting p{margin:0 0 6px;font-size:14px;color:var(--soft)}
+.wait{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.wait span{color:var(--soft)}
+#send{margin-top:14px;width:100%}
 #houses{display:flex;justify-content:center;gap:4px;padding-block:16px}
 #houses button{width:44px;padding:0;border:0;background:none;display:grid;place-items:center}
 #houses i{width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 1.5px var(--line)}
